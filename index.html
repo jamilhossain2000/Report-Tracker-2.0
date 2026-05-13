@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#C22815">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Production Tracker</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#0f172a;
+  color:white;
+}
+
+#home{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  text-align:center;
+  padding:15px;
+}
+
+h1{ color:#38bdf8; }
+
+select, input{
+  margin-top:15px;
+  width:100%;
+  padding:12px;
+  border-radius:8px;
+  background:#1e293b;
+  color:white;
+  border:none;
+  font-size:16px;
+}
+
+button{
+  margin-top:12px;
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:8px;
+  background:#0ea5e9;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:16px;
+}
+
+button:hover{ background:#0284c7; }
+
+button:active{ transform:scale(0.98); }
+
+#dashboard{
+  display:none;
+  padding:15px;
+}
+
+.container{
+  max-width:1400px;
+  margin:auto;
+}
+
+.back-btn{
+  background:#ef4444;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  color:white;
+  cursor:pointer;
+  margin-bottom:10px;
+  width:auto;
+}
+
+h2{ color:#38bdf8; margin-bottom:15px; }
+
+.form-section, .cards, .table-section, .monthly-section{
+  background:#1e293b;
+  padding:15px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  text-align:center;
+}
+
+.cards div{
+  background:#0f172a;
+  padding:10px;
+  border-radius:8px;
+}
+
+.cards div b{
+  font-size:20px;
+  color:#38bdf8;
+}
+
+.table-section, .monthly-section{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:600px;
+}
+
+th,td{
+  border-bottom:1px solid #334155;
+  padding:8px 4px;
+  text-align:center;
+  font-size:12px;
+  white-space:nowrap;
+}
+
+th{ color:#38bdf8; }
+
+.export-row{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.export-row button{
+  flex:1;
+  min-width:140px;
+  margin-top:10px;
+}
+
+/* Tablet & Desktop */
+@media (min-width: 600px) {
+  .grid{
+    grid-template-columns:repeat(3,1fr);
+  }
+  
+  .cards{
+    grid-template-columns:repeat(6,1fr);
+  }
+  
+  table{
+    min-width:800px;
+  }
+  
+  th,td{
+    padding:10px;
+    font-size:13px;
+  }
+}
+
+@media (min-width: 900px) {
+  .grid{
+    grid-template-columns:repeat(4,1fr);
+  }
+  
+  .cards{
+    grid-template-columns:repeat(6,1fr);
+  }
+  
+  table{
+    min-width:1000px;
+  }
+}
+
+/* Mobile Print Fix */
+@media print {
+  body{ background:white; color:black; }
+  .back-btn, .form-section, .export-row, button:not(.back-btn){ display:none; }
+  .form-section, .cards, .table-section, .monthly-section{ 
+    background:white; 
+    border:1px solid #ccc;
+    page-break-inside:avoid;
+  }
+  th{ color:#333; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME -->
+<div id="home">
+<h1>🏭 Smart Production Dashboard</h1>
+
+<div style="width:100%; max-width:400px;">
+<select id="machineSelect">
+<option value="">-- Select Machine --</option>
+<option>CRF</option>
+<option>INNER BENDING</option>
+<option>Z BOTTOM</option>
+<option>R25</option>
+<option>Press machine-01</option>
+<option>Press machine-02</option>
+<option>Press machine-03</option>
+<option>Press machine-04</option>
+<option>Press machine-05</option>
+<option>Press machine-06</option>
+<option>Injection 01</option>
+<option>Injection 02</option>
+</select>
+
+<button onclick="openSelectedMachine()">Enter Dashboard</button>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+<div class="container">
+
+<button class="back-btn" onclick="goBack()">⬅ Back</button>
+
+<h2 id="machineTitle">Machine</h2>
+
+<div class="form-section">
+<div class="grid">
+
+<input type="text" id="operator" placeholder="Operator Name">
+<input type="date" id="date" onchange="resetTable()">
+<input type="time" id="startTime">
+<input type="time" id="endTime">
+<input type="text" id="product" placeholder="Product Name">
+<input type="number" id="target" placeholder="Target">
+<input type="number" id="achieved" placeholder="Achieved">
+<input type="number" id="ng" placeholder="NG">
+<input type="number" id="delivery" placeholder="Delivery">
+<input type="number" id="downtime" placeholder="Downtime (min)">
+<input type="text" id="reason" placeholder="Downtime Reason">
+
+</div>
+
+<button onclick="addData()">Add Report</button>
+</div>
+
+<div class="cards">
+<h4>Total summary</h4>
+<div>Target<br><b id="tTarget">0</b></div>
+<div>Achieved<br><b id="tAchieved">0</b></div>
+<div>NG<br><b id="tNG">0</b></div>
+<div>Delivery<br><b id="tDelivery">0</b></div>
+<div>Downtime<br><b id="tDown">0</b></div>
+<div>Efficiency<br><b id="tEff">0%</b></div>
+</div>
+
+<!-- DAILY TABLE -->
+<div class="table-section">
+<h4>Daily Report</h4>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Time</th>
+<th>Operator</th>
+<th>Product</th>
+<th>Target</th>
+<th>Achieved</th>
+<th>NG</th>
+<th>Delivery</th>
+<th>Downtime</th>
+<th>Reason</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+<!-- MONTHLY REPORT -->
+<div class="monthly-section">
+
+<h3>📅 Monthly Report</h3>
+
+<input type="month" id="monthFilter" onchange="loadMonthly()">
+
+<div class="export-row">
+<button onclick="exportCSV()">⬇ Export Excel</button>
+<button onclick="exportPDF()">🧾 Export PDF</button>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Product</th>
+<th>Target</th>
+<th>Achieved</th>
+<th>NG</th>
+<th>Delivery</th>
+<th>Downtime</th>
+</tr>
+</thead>
+<tbody id="monthlyTable"></tbody>
+</table>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let currentMachine = "";
+const STORAGE_KEY = "factoryDashboard";
+const RETENTION_YEARS = 1;
+
+let allData = {
+"CRF": [], "INNER BENDING": [], "Z BOTTOM": [], "R25": [],
+"Press machine-01": [], "Press machine-02": [], "Press machine-03": [],
+"Press machine-04": [], "Press machine-05": [], "Press machine-06": [],
+"Injection 01": [], "Injection 02": []
+};
+
+function getStoredData() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return { createdAt: Date.now(), machines: {} };
+    
+    const data = JSON.parse(stored);
+    
+    // Get current year
+    const currentYear = new Date().getFullYear();
+    
+    // Filter out data from previous years for all machines
+    Object.keys(data.machines).forEach(machine => {
+        data.machines[machine] = data.machines[machine].filter(record => {
+            if (!record.date) return false;
+            const recordYear = new Date(record.date).getFullYear();
+            return recordYear >= currentYear;
+        });
+    });
+    
+    // Save cleaned data back
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    
+    return data;
+}
+
+function saveData() {
+    const data = getStoredData();
+    data.machines[currentMachine] = allData[currentMachine];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function loadStoredData() {
+    const data = getStoredData();
+    Object.keys(allData).forEach(key => {
+        allData[key] = data.machines[key] || [];
+    });
+}
+
+function openSelectedMachine(){
+let m = document.getElementById("machineSelect").value;
+if(!m){ alert("Select a machine"); return; }
+openMachine(m);
+}
+
+function openMachine(name){
+currentMachine = name;
+loadStoredData();
+document.getElementById("home").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("machineTitle").innerText = name;
+loadData();
+}
+
+function goBack(){
+document.getElementById("home").style.display="flex";
+document.getElementById("dashboard").style.display="none";
+}
+
+function deleteData(index){
+allData[currentMachine].splice(index,1);
+saveData();
+loadData();
+}
+
+function resetTable(){
+// Clear table and reset totals
+table.innerHTML="";
+tTarget.innerText="0";
+tAchieved.innerText="0";
+tNG.innerText="0";
+tDelivery.innerText="0";
+tDown.innerText="0";
+tEff.innerText="0%";
+
+// Reset form fields
+document.getElementById("operator").value = "";
+document.getElementById("startTime").value = "";
+document.getElementById("endTime").value = "";
+document.getElementById("product").value = "";
+document.getElementById("target").value = "";
+document.getElementById("achieved").value = "";
+document.getElementById("ng").value = "";
+document.getElementById("delivery").value = "";
+document.getElementById("downtime").value = "";
+document.getElementById("reason").value = "";
+
+// Reload daily report for the selected date
+loadData();
+}
+
+function addData(){
+
+let obj = {
+date:date.value,
+time:startTime.value + " - " + endTime.value,
+operator:operator.value,
+product:product.value,
+target:+target.value,
+achieved:+achieved.value,
+ng:+ng.value,
+delivery:+delivery.value,
+downtime:+downtime.value,
+reason:reason.value
+};
+
+allData[currentMachine].push(obj);
+saveData();
+loadData();
+}
+
+function loadData(){
+
+let data = allData[currentMachine];
+let selectedDate = document.getElementById("date").value;
+
+table.innerHTML="";
+
+let t=0,a=0,n=0,d=0,down=0;
+
+data.forEach((x,i)=>{
+
+// Filter by selected date
+if(selectedDate && x.date !== selectedDate) return;
+
+table.innerHTML += `
+<tr>
+<td>${x.date}</td>
+<td>${x.time}</td>
+<td>${x.operator}</td>
+<td>${x.product}</td>
+<td>${x.target}</td>
+<td>${x.achieved}</td>
+<td>${x.ng}</td>
+<td>${x.delivery}</td>
+<td>${x.downtime}</td>
+<td>${x.reason}</td>
+<td><button onclick="deleteData(${i})">❌</button></td>
+</tr>
+`;
+
+t+=x.target;
+a+=x.achieved;
+n+=x.ng;
+d+=x.delivery;
+down+=x.downtime;
+});
+
+tTarget.innerText=t;
+tAchieved.innerText=a;
+tNG.innerText=n;
+tDelivery.innerText=d;
+tDown.innerText=down;
+tEff.innerText = t ? ((a/t)*100).toFixed(1) + "%" : "0%";
+
+loadMonthly();
+}
+
+function loadMonthly(){
+
+let data = allData[currentMachine];
+let selectedMonth = document.getElementById("monthFilter").value;
+
+monthlyTable.innerHTML="";
+
+// Only show data if month is selected
+if(!selectedMonth){
+monthlyTable.innerHTML = '<tr><td colspan="7" style="color:#94a3b8;">Select a month to view report</td></tr>';
+return;
+}
+
+let daily = {};
+
+data.forEach(x=>{
+
+if(!x.date || !x.product) return;
+
+let day = x.date;
+
+let month = day.slice(0,7);
+if(month !== selectedMonth) return;
+
+let key = day + "|" + x.product;
+
+if(!daily[key]){
+daily[key]={date:day,product:x.product,t:0,a:0,n:0,d:0,down:0};
+}
+
+daily[key].t += x.target;
+daily[key].a += x.achieved;
+daily[key].n += x.ng;
+daily[key].d += x.delivery;
+daily[key].down += x.downtime;
+});
+
+if(Object.keys(daily).length === 0){
+monthlyTable.innerHTML = '<tr><td colspan="7" style="color:#94a3b8;">No data for selected month</td></tr>';
+return;
+}
+
+Object.keys(daily).sort().forEach(key=>{
+let x = daily[key];
+
+monthlyTable.innerHTML += `
+<tr>
+<td>${x.date}</td>
+<td>${x.product}</td>
+<td>${x.t}</td>
+<td>${x.a}</td>
+<td>${x.n}</td>
+<td>${x.d}</td>
+<td>${x.down}</td>
+</tr>
+`;
+});
+}
+
+function exportCSV(){
+
+let data = allData[currentMachine];
+let selectedMonth = document.getElementById("monthFilter").value;
+
+if(!selectedMonth){
+alert("Select a month first");
+return;
+}
+
+let daily = {};
+
+data.forEach(x=>{
+if(!x.date || !x.product) return;
+
+let day = x.date;
+
+let month = day.slice(0,7);
+if(month !== selectedMonth) return;
+
+let key = day + "|" + x.product;
+
+if(!daily[key]){
+daily[key]={date:day,product:x.product,t:0,a:0,n:0,d:0,down:0};
+}
+
+daily[key].t += x.target;
+daily[key].a += x.achieved;
+daily[key].n += x.ng;
+daily[key].d += x.delivery;
+daily[key].down += x.downtime;
+});
+
+let csv="Date,Product,Target,Achieved,NG,Delivery,Downtime\n";
+
+Object.keys(daily).sort().forEach(key=>{
+let x = daily[key];
+csv += `${x.date},${x.product},${x.t},${x.a},${x.n},${x.d},${x.down}\n`;
+});
+
+let blob=new Blob([csv],{type:"text/csv"});
+let url=URL.createObjectURL(blob);
+
+let a=document.createElement("a");
+a.href=url;
+a.download=currentMachine+"_report.csv";
+a.click();
+}
+
+function exportPDF(){
+window.print();
+}
+
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js")
+    .then(() => console.log("Service Worker Registered"));
+}
+</script>
+
+</body>
+</html>
